@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teacher Attendance System</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: #f6f8fa;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 40px;
+    }
+
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      width: 420px;
+      text-align: center;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+      box-sizing: border-box; 
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .student-card {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #f1f1f1;
+    }
+
+    .student-img {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 10px;
+      border: 2px solid #ddd;
+    }
+
+    .warning {
+      color: #dc3545; /* Red */
+      font-weight: bold;
+    }
+
+    .success {
+      color: #28a745; /* Green */
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Attedence Alert System</h2>
+
+    <input type="text" id="studentId" placeholder="Enter Student Registration No.">
+    <button onclick="searchStudent()">Search Student</button>
+
+    <div id="studentInfo" class="student-card" style="display:none;"></div>
+  </div>
+
+  <script>
+    // --- Web3Forms API Configuration ---
+    // Default Key (for Prastav Koirala)
+    const PRASTAV_WEB3FORMS_KEY = "2f0d94fd-7486-44bd-b91a-d97cfc750fef";
+    // Specific Key for Sarwesh Phuyal (Reg No: 22BCE3864)
+    const SARWESH_WEB3FORMS_KEY = "a85dd13f-6c01-47fd-bec6-d78c3911fc11";
+    // Specific Key for Virat Giri (Reg No: 22BCE2278)
+    const VIRAT_WEB3FORMS_KEY = "0921f2c2-9bd7-4b7a-8256-273d83871346";
+    // Specific Key for Vinay Bhagwani (Reg No: 22BCE3442)
+    const VINAY_WEB3FORMS_KEY = "93492bec-77f9-445a-a97d-775fc9f24ad3";
+    
+    const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+    const SENDER_NAME = "Attendance Monitoring System";
+
+    // --- Student Data (Images are placeholders) ---
+    const students = {
+      "22BCE3865": { name: "Prastav Koirala", email: "prastav.koirala2022@vitstudent.ac.in", img: "per1.png" },
+      "22BCE3864": { name: "Sarwesh Phuyal", email: "sarwesh.phuyal2022@vitstudent.ac.in", img: "per2.jpg" },
+      "22BCE3442": { name: "Vinay Bhagwani", email: "vinay.bhagwani2022@vitstudent.ac.in", img: "per3.jpg" },
+      "22BCE2278": { name: "Virat Giri", email: "virat.giri2022@vitstudent.ac.in", img: "per4.jpg" }
+    };
+
+    let currentStudent = null;
+    let currentStudentId = null;
+    let totalClasses = 0;
+    let attendedClasses = 0;
+
+    // --- Search Student ---
+    function searchStudent() {
+      const id = document.getElementById("studentId").value.trim();
+      const infoDiv = document.getElementById("studentInfo");
+      infoDiv.style.display = "none";
+      infoDiv.innerHTML = "";
+
+      if (students[id]) {
+        currentStudent = students[id];
+        currentStudentId = id; 
+        
+        // Randomly generate attendance data
+        totalClasses = Math.floor(Math.random() * 21) + 30;
+        attendedClasses = Math.floor(Math.random() * (totalClasses + 1)); 
+
+        infoDiv.innerHTML = `
+          <img src="${currentStudent.img}" class="student-img" alt="Student Photo"><br>
+          <strong>Name:</strong> ${currentStudent.name}<br>
+          <strong>Reg No:</strong> ${id}<br>
+          <strong>Email:</strong> ${currentStudent.email}<br>
+          <strong>Total Classes:</strong> ${totalClasses}<br>
+          <strong>Attended Classes:</strong> ${attendedClasses}<br><br>
+          <button onclick="generateAttendance()">Generate and Check Attendance</button>
+        `;
+        infoDiv.style.display = "block";
+      } else {
+        infoDiv.style.display = "block";
+        infoDiv.innerHTML = `<span class="warning">❌ No student found with Reg No ${id}</span>`;
+        currentStudent = null;
+        currentStudentId = null;
+      }
+    }
+
+    // --- Generate Attendance and Send Alert ---
+    async function generateAttendance() {
+      if (!currentStudent || !currentStudentId) return;
+      
+      const infoDiv = document.getElementById("studentInfo");
+      const percentage = ((attendedClasses / totalClasses) * 100).toFixed(2);
+      
+      const existingStatus = document.getElementById('attendanceStatus');
+      if(existingStatus) existingStatus.remove();
+
+      let statusMessage = document.createElement('p');
+      statusMessage.id = 'attendanceStatus';
+      statusMessage.innerHTML = `<strong>Attendance:</strong> ${percentage}%<br>`;
+      
+      infoDiv.appendChild(statusMessage);
+
+      if (percentage < 75) {
+        statusMessage.innerHTML += `<span class="warning">⚠️ Attendance below 75%! Attempting to send alert...</span>`;
+        await sendAttendanceAlert(currentStudent.name, currentStudent.email, percentage, statusMessage, currentStudentId);
+      } else {
+        statusMessage.innerHTML += `<span class="success">✅ Attendance is sufficient.</span>`;
+      }
+    }
+    
+    // --- Web3Forms API Call Function ---
+    async function sendAttendanceAlert(name, email, attendance, statusElement, id) {
+        
+        // --- Dynamic Key Selection ---
+        let accessKey;
+
+        switch (id) {
+            case "22BCE3864": // Sarwesh
+                accessKey = SARWESH_WEB3FORMS_KEY;
+                break;
+            case "22BCE2278": // Virat
+                accessKey = VIRAT_WEB3FORMS_KEY;
+                break;
+            case "22BCE3442": // Vinay
+                accessKey = VINAY_WEB3FORMS_KEY;
+                break;
+            default: // Prastav (22BCE3865)
+                accessKey = PRASTAV_WEB3FORMS_KEY;
+                break;
+        }
+
+        // Construct the email body/message
+        const messageBody = `
+            Dear ${name},
+            Your current attendance is critically low: ${attendance}%.
+            The minimum required attendance is 75%. Please ensure you attend all future classes immediately.
+            
+            – ${SENDER_NAME}
+        `;
+
+        // The data must be sent as a standard FormData object for Web3Forms
+        const formData = new FormData();
+        formData.append("access_key", accessKey);
+        formData.append("name", SENDER_NAME); 
+        formData.append("email", email);     
+        formData.append("subject", `Urgent Low Attendance Alert for ${name}`);
+        formData.append("message", messageBody);
+
+        try {
+            const res = await fetch(WEB3FORMS_ENDPOINT, {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await res.json();
+            
+            if (res.ok && result.success) {
+                statusElement.innerHTML += `<br><span class="success">📧 Alert Sent Successfully to ${email}.</span>`;
+            } else {
+                const errorMessage = result.message || JSON.stringify(result) || "Unknown Error";
+                statusElement.innerHTML += `<br><span class="warning">❌ Failed to send alert: ${errorMessage}</span>`;
+            }
+        } catch (err) {
+            statusElement.innerHTML += `<br><span class="warning">❌ Network Error: ${err.message}</span>`;
+        }
+    }
+  </script>
+</body>
+</html>
